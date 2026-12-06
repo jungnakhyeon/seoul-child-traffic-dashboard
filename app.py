@@ -3,7 +3,7 @@
 - KRDS 정부 디자인 시스템 참고 UI · Pretendard GOV 웹폰트
 - 연도별 영역그래프, 사고 다발지역 추이, 전년 대비 증감
 - 자치구 순위, 자치구×연도 히트맵, 연도별 자치구 분포 박스플롯
-- 5개 상단 탭: 사고 다발지역 지도와 독립된 과거 다발지역 변화 탭, 공통 필터, 표 및 CSV 다운로드
+- 5개 상단 탭: 사고 다발지역 지도와 과거 다발지역 변화 분석, 공통 필터, 표 및 CSV 다운로드
 
 필요한 파일: 이 app.py와 동일한 폴더의 CSV 3개.
 상단 사진: 안전한_등굣길_횡단보도.png (없으면 텍스트형 헤더로 대체).
@@ -154,14 +154,14 @@ st.markdown(
     [data-testid="stTabs"] [data-baseweb="tab-highlight"],
     [data-testid="stTabs"] [data-baseweb="tab-border"] { display: none !important; }
 
-    /* 교수 피드백으로 추가된 04번 분석 탭의 설명 배너 */
+    /* 04번 탭 설명은 경고가 아닌 차분한 안내형 카드로 표시 */
     .feature-intro {
-        background: #FFF5D9; border: 1px solid #E6C98B;
-        border-left: 4px solid #CA8400; border-radius: 5px;
-        padding: 13px 17px; color: #263B52;
+        background: #F0F5FA; border: 1px solid #D9E5EE;
+        border-left: 4px solid #51718D; border-radius: 5px;
+        padding: 13px 17px; color: #334B63;
         font-size: .9rem; line-height: 1.8; margin: 0 0 19px;
     }
-    .feature-intro strong { color: #825607; }
+    .feature-intro strong { color: #152F4B; }
 
     /* 섹션과 차트: 좁은 테두리, 명료한 레이블, 불필요한 장식 제거 */
     .section-label { color: #B47B17; font-size: .80rem; font-weight: 700;
@@ -176,10 +176,20 @@ st.markdown(
         background: #FFFFFF; border: 1px solid #E7DED2;
         border-radius: 6px; padding: 6px 6px 1px; box-shadow: none;
     }
-    .data-note { background: #FFF8E9; border-left: 3px solid #CA8400;
-                 border-radius: 2px; padding: 12px 15px; color: #4F4A46;
+    .data-note { background: #F1F5F9; border-left: 3px solid #9DB3C6;
+                 border-radius: 3px; padding: 11px 15px; color: #3F5164;
                  font-size: .86rem; line-height: 1.7; margin: 12px 0; }
-    .data-note b { color: #59400E; }
+    .data-note b { color: #1B3B58; }
+    .limit-card { background: #FFFFFF; border: 1px solid #DBE4EC;
+                  border-top: 3px solid #9CB2C5; border-radius: 6px;
+                  padding: 17px 18px; min-height: 212px; color: #44566B;
+                  font-size: .89rem; line-height: 1.7; }
+    .limit-card h4 { font-size: 1rem; color: #152F4B; margin: 0 0 10px; }
+    .limit-card p { margin: 0 0 11px; }
+    .limit-card .limit-step { color: #315B7D; font-size: .85rem; }
+    .research-roadmap { background: #EDF3F8; border: 1px solid #DCE5ED;
+                        border-radius: 5px; color: #314860; padding: 14px 17px;
+                        line-height: 1.75; font-size: .88rem; margin-top: 15px; }
     .insight-card { border: 1px solid #E7DED2; border-top: 2px solid #E2AC43;
                     border-radius: 5px; background: white; padding: 18px;
                     color: #536276; line-height: 1.7; min-height: 150px; font-size: .9rem; }
@@ -584,7 +594,7 @@ def create_hotspot_selection_timeline(group, start_year, end_year, recent_start)
     selected_years = set(group["선정연도"])
     years_axis = list(range(start_year, end_year + 1))
     labels = [
-        f"{y}년: 사고 다발지역 선정 기록 {'있음' if y in selected_years else '없음 (무사고를 뜻하지 않음)'}"
+        f"{y}년: {'다발지역 선정' if y in selected_years else '선정 기록 없음'}"
         for y in years_axis
     ]
     colors = ["#CA8400" if y in selected_years else "#D8E1EA" for y in years_axis]
@@ -938,8 +948,7 @@ with tab_trend:
     if len(trend) > 1 and trend[metric_label].iloc[0] > 0:
         note(f"<b>기간 변화:</b> {years[0]}년 {trend[metric_label].iloc[0]:,.0f}{unit} → "
              f"{years[1]}년 {trend[metric_label].iloc[-1]:,.0f}{unit} "
-             f"({change:+.1f}%). 장기 변화율과 전년 대비 증감은 서로 다른 지표이며, "
-             "감소 원인을 이 데이터만으로 단정할 수는 없습니다.")
+             f"({change:+.1f}%). 연도별 변동과 장기 추세를 함께 비교할 수 있습니다.")
     else:
         note("전년 대비 그래프의 첫 막대는 선택한 기간에서 두 번째 연도부터 표시됩니다.")
 
@@ -965,8 +974,7 @@ with tab_region:
             note(f"<b>비교 기준:</b> {years[0]}년과 {years[1]}년의 동일 자치구 집계값을 비교합니다. "
                  f"변화율을 계산할 수 있는 자치구는 {valid_count}곳입니다. "
                  "<b>음수는 감소, 양수는 증가</b>를 뜻하며, "
-                 "시작 연도 값이 0인 자치구는 계산에서 제외합니다. "
-                 "이 그래프가 매년 연속적으로 개선됐다는 뜻은 아닙니다.")
+                 "시작 연도 값이 0인 자치구는 계산에서 제외합니다.")
 
     st.divider()
     chart_title("자치구 × 연도 히트맵")
@@ -987,9 +995,8 @@ with tab_region:
                     config={"displayModeBar": False})
     if len(selected_districts) < 5:
         st.info("현재 선택한 자치구 수가 적어 상자 분포의 해석이 제한적입니다. '서울 전체'를 선택하면 25개 자치구의 분포를 비교할 수 있습니다.")
-    note("<b>박스플롯 해석:</b> 각 연도의 점들은 자치구별 집계값이며, "
-         "상자는 자치구 사이의 중앙값과 중간 50% 분포를 나타냅니다. "
-         "어린이 인구·보행량으로 표준화한 지역별 사고 위험도는 아닙니다.")
+    note("<b>박스플롯 읽는 법:</b> 각 점은 한 자치구의 연도별 집계값이며, "
+         "상자는 자치구 간 중앙값과 중간 50% 범위를 나타냅니다.")
 
 with tab_map:
     section("03", "사고 다발지역 위치와 근접 재선정", "공식 선정 기록의 대표 좌표와 서로 다른 연도의 근접 재선정 후보를 지도에서 확인합니다.")
@@ -1026,8 +1033,8 @@ with tab_map:
                  "사고건수": p["사고건수"], "사상자수": p["사상자수"]}
                 for p in (chosen_pair["left"], chosen_pair["right"])
             ]), hide_index=True, use_container_width=True)
-            note(f'<b>대표 좌표 간 거리:</b> 약 {chosen_pair["거리(m)"]:.0f}m. '
-                 "두 기록이 같은 사고 구역을 뜻하거나 특정 시설의 개선 효과를 입증하는 것은 아닙니다.")
+            note(f'<b>대표 좌표 간 거리:</b> 약 {chosen_pair["거리(m)"]:.0f}m · '
+                 "선정 연도가 다른 두 위치를 근접 기준으로 비교한 결과입니다.")
 
         chart_title("선택한 조건의 사고 다발지역 기록 · 사고건수 상위 10개")
         shown = ["연도", "자치구", "장소", "사고건수", "사상자수"]
@@ -1035,25 +1042,24 @@ with tab_map:
             hotspot_view.sort_values(["사고건수", "사상자수"], ascending=[False, False])[shown].head(10),
             hide_index=True, use_container_width=True,
         )
-    note("<b>지도 해석 주의:</b> 여기에는 모든 교통사고의 실제 발생 위치가 아닌 "
-         "'사고 다발지역 선정 기록'의 대표 좌표만 표시됩니다. "
-         "마커 크기와 색상은 해당 선정 기록에 기재된 사고건수입니다.")
+    st.caption("지도 표시 기준: 각 마커는 공식 사고 다발지역 선정 기록의 대표 좌표이며, "
+               "크기와 색상은 해당 기록의 사고건수를 나타냅니다.")
 
 with tab_change:
     section("04", "과거 사고 다발지역의 변화", "과거에는 사고 다발지역으로 선정됐지만 최근에는 다시 선정되지 않은 후보지를 찾아봅니다.")
     st.markdown(
-        '<div class="feature-intro"><strong>추가 분석 </strong> — '
-        '과거에 사고가 집중됐던 장소 중 최근 선정 기록이 없는 곳을 찾고, '
-        '그 장소의 변화 원인을 조사할 출발점을 제공합니다. '
-        '</div>',
+        '<div class="feature-intro"><strong>분석 주제 · 과거 선정지역의 최근 현황</strong> — '
+        '과거 사고 다발지역 선정 자료와 최근의 선정 자료를 비교해 '
+        '지역별 변화가 관찰되는 위치를 지도에서 탐색합니다. '
+        '장소별 선정 이력과 자치구 사고 추이를 함께 확인할 수 있습니다.</div>',
         unsafe_allow_html=True,
     )
 
     st.markdown("#### 과거 선정 후 최근 미선정 후보 탐색")
     st.markdown(
-        "과거에는 공식 사고 다발지역으로 선정됐지만, 최근 몇 년간 같은 자치구의 "
-        "**대표 좌표 100m 이내에서 다시 선정된 기록을 찾지 못한 장소**를 살펴봅니다. "
-        "지도상의 노란색은 조사 후보이며, 사고가 사라졌거나 개선사업이 성공했다는 뜻이 아닙니다."
+        "과거 공식 다발지역 선정 기록에서 시작해, 최근 몇 년 동안 같은 자치구의 "
+        "**대표 좌표 100m 이내에서 재선정 기록이 확인되지 않는 위치**를 분류합니다. "
+        "과거 반복 선정 이력이 있는 지역을 먼저 살펴보고, 전체 후보도 선택해 볼 수 있습니다."
     )
     span = years[1] - years[0] + 1
     if span < 2:
@@ -1081,7 +1087,7 @@ with tab_change:
         k1.metric(f"최근 {n_recent}년 미선정 후보", f"{len(no_recent_groups):,}곳")
         k2.metric("최근에도 선정 이력 있는 위치 묶음", f"{len(recent_groups):,}곳")
         k3.metric("미선정 후보 중 과거 2개 연도 이상 선정", f"{n_repeat:,}곳")
-        st.caption("각 숫자는 100m 기준으로 근접 대표 좌표를 묶어 추정한 장소 후보 수입니다. 공식 고유 장소 수나 무사고 지역 수가 아닙니다.")
+        st.caption("집계 단위: 공식 선정 기록의 대표 좌표를 100m 이내 기준으로 묶은 분석용 위치 후보")
 
         repeat_only = st.checkbox(
             "과거 2개 연도 이상 선정된 후보만 우선 보기",
@@ -1093,9 +1099,8 @@ with tab_change:
             if repeat_only else no_recent_groups
         )
         st.caption(
-            f"현재 지도와 목록에 표시되는 미선정 후보: {len(displayed_candidates):,}곳 "
-            f"(전체 후보 {len(no_recent_groups):,}곳). "
-            "표시 옵션은 후보의 공식 선정 여부를 바꾸지 않습니다."
+            f"현재 지도와 목록에 표시되는 후보: {len(displayed_candidates):,}곳 / "
+            f"전체 후보 {len(no_recent_groups):,}곳"
         )
         if not displayed_candidates:
             st.info("표시 조건에 맞는 후보가 없습니다. 반복 선정 필터를 해제하거나 조회 기간을 넓혀 보세요.")
@@ -1120,10 +1125,10 @@ with tab_change:
                 fig_no_recent, use_container_width=True,
                 config={"displayModeBar": True, "scrollZoom": True},
             )
-        st.caption("노란색: 과거 선정 후 최근 미선정 후보 · 붉은색: 최근에도 선정 기록이 있는 위치 묶음 · 짙은 남색: 선택한 후보. 지도 배경: © OpenStreetMap contributors")
-        note("<b>핵심 주의:</b> '최근 미선정'은 공식 사고 다발지역 <b>선정 기록이 확인되지 않는다</b>는 뜻입니다. "
-             "사고가 0건이라는 뜻도, 해당 지점의 사고가 줄었다는 직접 증거도 아닙니다. "
-             "동일 장소 여부는 대표 좌표 간 100m라는 탐색 규칙에 기반합니다.")
+        st.caption("노란색: 과거 선정 후 최근 미선정 후보 · 붉은색: 최근 선정 기록이 있는 위치 묶음 · "
+                   "남색: 선택한 후보 · 지도 배경: © OpenStreetMap contributors")
+        st.caption("해석 기준: 최근 미선정은 공식 선정 목록에서 근접 기록이 확인되지 않았다는 의미이며, "
+                   "개별 사고가 0건인지 여부는 이 자료로 확인하지 않습니다.")
 
         if selected_group is not None:
             st.divider()
@@ -1138,7 +1143,7 @@ with tab_change:
                 ),
                 use_container_width=True, config={"displayModeBar": False},
             )
-            st.caption("노란 막대는 다발지역 선정 기록이 확인된 연도, 회색 막대는 선정 기록이 없는 연도입니다. 회색 막대는 사고건수 0건을 의미하지 않습니다. 점선은 최근 비교 기간의 시작입니다.")
+            st.caption("노란색: 다발지역 선정 연도 · 회색: 선정 기록이 없는 연도 · 점선: 최근 비교 기간 시작")
             history = pd.DataFrame([
                 {"선정연도": r["연도"], "자치구": r["자치구"],
                  "선정된 장소명": r["장소"],
@@ -1147,7 +1152,7 @@ with tab_change:
                 for r in selected_group["기록"]
             ]).sort_values("선정연도")
             st.dataframe(history, hide_index=True, use_container_width=True)
-            st.caption("위 사고건수는 '선정된 연도'의 해당 기록에 포함된 수치이며, 최근 미선정 기간의 사고건수는 이 자료로 확인할 수 없습니다.")
+            st.caption("표에 표시된 사고건수는 각 선정 연도의 공식 기록에 포함된 값입니다.")
 
             regional_data = districts.loc[
                 districts["연도"].between(years[0], years[1])
@@ -1164,7 +1169,7 @@ with tab_change:
                 regional_fig.update_yaxes(title="자치구 전체 사고건수 (건)", rangemode="tozero")
                 st.plotly_chart(regional_fig, use_container_width=True,
                                 config={"displayModeBar": False})
-                st.caption("이 그래프는 선택한 특정 장소가 아니라 해당 '자치구 전체'의 사고 통계입니다. 장소별 실제 감소 여부를 증명하지 않습니다.")
+                st.caption("참고 지표: 선택 장소가 속한 자치구 전체의 연간 사고건수")
 
         if displayed_candidates:
             st.divider()
@@ -1179,25 +1184,23 @@ with tab_change:
                 file_name=f"unselected_hotspot_candidates_{recent_start}_{years[1]}.csv",
                 mime="text/csv", key="download_unselected_candidates",
             )
-            st.caption("목록은 과거 여러 연도에 선정된 장소를 우선 표시합니다. 후보는 추가 현장 점검 대상으로 해석해야 하며 안전 개선 실적 순위가 아닙니다.")
+            st.caption("과거 여러 연도에 선정된 후보를 우선 정렬했습니다. 목록을 CSV로 저장해 현장 조사 계획에 활용할 수 있습니다.")
 
         st.divider()
-        st.markdown("#### 왜 최근에 선정되지 않았을까? 후속 조사 방향")
+        st.markdown("#### 지역 변화의 원인을 살펴보는 다음 단계")
         st.markdown(
-            "이 대시보드만으로는 이유를 알 수 없습니다. 후보 장소별로 "
-            "**어린이보호구역 개선공사, 횡단보도·신호등 신설, 차량 속도 관리, 통학 동선 변화**가 "
-            "언제 있었는지 확인한 뒤, 같은 기간의 보행량과 사고자료를 함께 비교해야 합니다. "
-            "비슷한 환경이지만 시설 변화가 없었던 지역과도 비교하면 원인에 관한 가설을 더 엄밀하게 검토할 수 있습니다."
+            "이 목록을 토대로 **어린이보호구역 개선 시점, 횡단보도·신호등 설치 현황, "
+            "차량 속도 관리 및 통학 동선 변화**를 추가로 조사할 수 있습니다. "
+            "시설 설치 전후의 사고 자료와 보행량을 확보하고, 비슷한 조건의 지역과 "
+            "함께 비교하면 변화에 영향을 준 요인에 대한 가설을 검토할 수 있습니다."
         )
         st.markdown(
             "참고 자료: [한국도로교통공단 보행어린이 사고 다발지역]"
             "(https://opendata.koroad.or.kr/api/selectChildDataSet.do)"
             " · [서울시 교통시설 통계](https://news.seoul.go.kr/traffic/archives/317)"
         )
-        note("<b>분석 기준:</b> 한국도로교통공단의 공식 다발지역 선정 조건(반경 200m 기준 등)과 "
-             "이 대시보드의 위치 매칭 거리 100m는 서로 다릅니다. "
-             "연도별 공식 선정 기록은 모든 교통사고 발생 위치가 아니며, "
-             "특정 개선사업의 인과적 효과를 입증하지 않습니다.")
+        st.caption("분석 방법: 공식 다발지역 선정과 별도로, 대표 좌표 간 100m 이내를 "
+                   "같은 위치의 후보로 연결했습니다. 상세한 해석 범위는 05번 탭에서 확인할 수 있습니다.")
 
 with tab_insight:
     section("05", "주요 발견과 원자료", "선택 조건의 요약 결과를 확인하고, 분석에 활용한 자료를 내려받을 수 있습니다.")
@@ -1217,7 +1220,7 @@ with tab_insight:
             f'{int(earliest["연도"])}년 {earliest[metric_label]:,.0f}{unit} → '
             f'{int(latest["연도"])}년 {latest[metric_label]:,.0f}{unit}<br>'
             f'<b>첫해 대비 {summary_change}</b><br>'
-            '증감 추이의 원인을 이 자료만으로 판단할 수는 없습니다.</div>',
+            '선택한 기간의 연도별 변화를 비교했습니다.</div>',
             unsafe_allow_html=True,
         )
     with two:
@@ -1225,16 +1228,56 @@ with tab_insight:
             '<div class="insight-card"><h4>02 · 자치구별 비교</h4>'
             f'선택 조건에서 합계가 가장 큰 자치구는 <b>{top_name}</b>입니다.<br>'
             f'{metric_label} <b>{top_region[metric_label]:,.0f}{unit}</b><br>'
-            '인구 규모 차이까지 반영한 순위는 아닙니다.</div>',
+            '자치구별 누적 규모를 비교한 결과입니다.</div>',
             unsafe_allow_html=True,
         )
     with three:
         st.markdown(
             '<div class="insight-card"><h4>03 · 사고 다발지역</h4>'
             f'현재 조건의 선정 기록은 <b>{len(hotspot_view):,}개</b>입니다.<br>'
-            '연도별 선정 기록의 합계이며 고유 장소 수나 전체 사고 위치 수는 아닙니다.</div>',
+            '연도별 선정 현황과 위치 분포를 살펴봤습니다.</div>',
             unsafe_allow_html=True,
         )
+
+    st.markdown("#### 분석 결과와 해석의 범위")
+    st.markdown(
+        "**서울 전체의 장기 감소 흐름과 자치구별 차이, 다발지역 선정 위치의 변화**를 "
+        "한 화면에서 비교할 수 있습니다. 결과를 활용할 때 고려할 자료의 범위와 "
+        "다음 단계의 보완 방향은 아래와 같습니다."
+    )
+    limit_1, limit_2, limit_3 = st.columns(3, gap="medium")
+    with limit_1:
+        st.markdown(
+            '<div class="limit-card"><h4>01 · 사고 규모와 실제 위험도</h4>'
+            '<p>자치구별 사고건수는 어린이 인구, 보행량, 통학환경 등의 차이를 함께 반영합니다. '
+            '따라서 건수만으로 지역별 상대 위험도를 비교하기에는 제약이 있습니다.</p>'
+            '<div class="limit-step"><b>보완:</b> 어린이 인구 1만 명당 사고건수와 '
+            '실제 보행량을 함께 비교</div></div>',
+            unsafe_allow_html=True,
+        )
+    with limit_2:
+        st.markdown(
+            '<div class="limit-card"><h4>02 · 장소 정보의 공간적 범위</h4>'
+            '<p>다발지역 지도는 개별 사고 위치가 아닌 공식 선정 기록의 대표 좌표를 사용합니다. '
+            '100m 위치 매칭도 탐색을 위한 규칙이므로 실제 동일 구역 여부는 추가 확인이 필요합니다.</p>'
+            '<div class="limit-step"><b>보완:</b> 정확한 도로 구간·시설 위치와 현장 자료 결합</div></div>',
+            unsafe_allow_html=True,
+        )
+    with limit_3:
+        st.markdown(
+            '<div class="limit-card"><h4>03 · 변화 원인과 정책 효과</h4>'
+            '<p>과거 선정 후 최근 미선정은 공식 목록의 변화이며 사고 0건을 뜻하지 않습니다. '
+            '인구·교통량·시설 개선 시점이 결합되지 않아 감소 원인의 인과적 효과를 검증할 수 없습니다.</p>'
+            '<div class="limit-step"><b>보완:</b> 시설 개선 전후와 유사 지역의 동기간 변화 비교</div></div>',
+            unsafe_allow_html=True,
+        )
+    st.markdown(
+        '<div class="research-roadmap"><b>활용 방향</b> · '
+        '교통안전 담당자와 학교 관계자가 사고 추세를 확인하고, '
+        '추가적인 현장 점검과 시설 개선 효과 검토가 필요한 지역을 탐색하는 '
+        '기초자료로 활용할 수 있습니다.</div>',
+        unsafe_allow_html=True,
+    )
 
     st.divider()
     st.markdown("#### 추가 발견: 변화율·중앙값·근접 재선정 후보")
@@ -1254,9 +1297,8 @@ with tab_insight:
                 f"서로 다른 연도 선정 기록 **{len(nearby_pairs)}쌍**을 찾았습니다. "
                 "실제 동일한 사고 구역인지는 별도 확인이 필요합니다.")
 
-    st.markdown("- **추가된 변화 분석:** '04 과거 다발지역 변화' 탭에서 "
-                "**과거 선정 후 최근 미선정 후보**를 지도, 연도별 선정 이력, "
-                "전체 목록으로 확인할 수 있습니다. 미선정은 사고 0건이나 개선 효과를 뜻하지 않습니다.")
+    st.markdown("- **과거 다발지역 변화:** 04번 탭에서 선정 이력과 최근 미선정 후보를 "
+                "지도 및 연도별 타임라인으로 탐색할 수 있습니다.")
 
     st.divider()
     st.markdown("#### 데이터 검산 및 다운로드")
@@ -1289,10 +1331,18 @@ with tab_insight:
         else:
             st.warning("일부 연도의 서울시 합계와 자치구 합계가 다릅니다. 원자료를 확인해 주세요.")
 
-    st.markdown("#### 분석의 범위와 한계")
-    note("어린이 인구와 보행량을 반영하지 않은 사고건수 비교이므로 <b>인구 대비 사고 위험도</b>를 직접 나타내지는 않습니다. "
-         "사고 다발지역 자료에는 선정 기준과 시기 차이가 있을 수 있으며, "
-         "그래프는 상관·분포를 보여줄 뿐 교통안전 정책의 인과적 효과를 증명하지 않습니다.")
+    with st.expander("자료 해석 및 분석 방법 상세", expanded=False):
+        st.markdown(
+            "**집계 단위:** 연도별 자치구 통계는 자치구·연도별 집계값이고, "
+            "다발지역 213개는 연도별 공식 선정 기록의 합계입니다. "
+            "같은 지역이 여러 번 포함될 수 있습니다.\n\n"
+            "**공간 매칭:** 대표 좌표 100m 이내를 분석용으로 연결했습니다. "
+            "공식 선정 기준과는 구별되며 정확한 사고 지점이나 경계를 뜻하지 않습니다.\n\n"
+            "**시점 비교:** 최근 미선정은 최근 연도의 공식 선정 기록에서 "
+            "근접 좌표를 찾지 못했다는 의미입니다. 선정 기준에 미달한 사고 가능성은 남아 있습니다.\n\n"
+            "**인과 분석:** 정책 시행 시점, 어린이 인구, 보행량, 도로환경을 통제한 "
+            "비교가 아니므로 인과관계를 검증한 결과는 아닙니다."
+        )
 
     st.markdown("#### 데이터 출처 및 디자인 참고")
     st.markdown(
